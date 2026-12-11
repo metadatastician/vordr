@@ -49,12 +49,14 @@ must-security:
 .PHONY: must-spdx
 must-spdx:
 	@echo "Checking SPDX headers..."
-	@for ext in rs idr ex exs adb ads res scm; do \
-		for f in $$(find . -name "*.$${ext}" -not -path './target/*' -not -path './_build/*' -not -path './node_modules/*'); do \
-			head -5 "$$f" | grep -q 'SPDX-License-Identifier' || \
-				(echo "ERROR: Missing SPDX header in $$f" && exit 1); \
-		done; \
-	done
+	@find . \
+		\( -type d \( -name target -o -name _build -o -name node_modules -o -name deps \) -prune \) -o \
+		-type f \( -name '*.rs' -o -name '*.idr' -o -name '*.ex' -o -name '*.exs' \
+			-o -name '*.adb' -o -name '*.ads' -o -name '*.res' -o -name '*.scm' \) \
+		-exec sh -c 'for f in "$$@"; do \
+			head -n 5 "$$f" | grep -Eq "SPDX-License-Identifier:[[:blank:]]*[^[:space:]]" || \
+				{ printf "ERROR: Missing SPDX header in %s\n" "$$f" >&2; exit 1; }; \
+		done' sh {} +
 	@echo "✓ SPDX check passed"
 
 # ============================================================================
@@ -89,9 +91,10 @@ must-idris2-proofs:
 must-rust:
 	@echo "Building and testing Rust code..."
 	@if [ -f src/rust/Cargo.toml ]; then \
-		cd src/rust && cargo fmt --check || exit 1; \
-		cd src/rust && cargo clippy -- -D warnings || exit 1; \
-		cd src/rust && cargo test || exit 1; \
+		cd src/rust || exit 1; \
+		cargo fmt --check || exit 1; \
+		cargo clippy -- -D warnings || exit 1; \
+		cargo test || exit 1; \
 		echo "✓ Rust checks passed"; \
 	else \
 		echo "⊘ No Rust Cargo.toml yet"; \
@@ -115,9 +118,10 @@ must-rust-riscv:
 must-elixir:
 	@echo "Testing Elixir code..."
 	@if [ -f src/elixir/mix.exs ]; then \
-		cd src/elixir && mix format --check-formatted || exit 1; \
-		cd src/elixir && mix dialyzer || exit 1; \
-		cd src/elixir && mix test || exit 1; \
+		cd src/elixir || exit 1; \
+		mix format --check-formatted || exit 1; \
+		mix dialyzer || exit 1; \
+		mix test || exit 1; \
 		echo "✓ Elixir checks passed"; \
 	else \
 		echo "⊘ No Elixir mix.exs yet"; \
