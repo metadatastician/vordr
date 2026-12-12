@@ -1,47 +1,37 @@
+```bash
 # Clone the repository
 git clone https://github.com/metadatastician/vordr.git
 cd vordr
 
-# Using Nix (recommended for reproducibility)
-nix develop
-
-# Or using toolbox/distrobox
-toolbox create vordr-dev
-toolbox enter vordr-dev
-# Install dependencies manually
-
-# Verify setup
-just check   # or: cargo check / mix compile / etc.
-just test    # Run test suite
+# Install the prerequisites listed in README.adoc (just and Rust at least),
+# then verify the Rust build
+just build-rust
 ```
+
+If you use Toolbox, run `toolbox create vordr-dev` and `toolbox enter vordr-dev`
+first. The full `just test` suite also needs Idris2, Elixir and OTP.
 
 ### Repository Structure
 ```
 vordr/
 ├── src/                 # Source code (Perimeter 1-2)
-├── lib/                 # Library code (Perimeter 1-2)
-├── extensions/          # Extensions (Perimeter 2)
-├── plugins/             # Plugins (Perimeter 2)
-├── tools/               # Tooling (Perimeter 2)
+├── editors/             # Editor integrations (VS Code)
+├── ffi/                 # Zig FFI layer
 ├── docs/                # Documentation (Perimeter 3)
-│   ├── architecture/    # ADRs, specs (Perimeter 2)
-│   └── proposals/       # RFCs (Perimeter 3)
 ├── examples/            # Examples (Perimeter 3)
-├── spec/                # Spec tests (Perimeter 3)
 ├── tests/               # Test suite (Perimeter 2-3)
 ├── .well-known/         # Protocol files (Perimeter 1-3)
 ├── .github/             # GitHub config (Perimeter 1)
 │   ├── ISSUE_TEMPLATE/
 │   └── workflows/
-├── CHANGELOG.md
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md      # This file
 ├── GOVERNANCE.md
 ├── LICENSE
-├── MAINTAINERS.md
+├── MAINTAINERS.adoc
 ├── README.adoc
+├── ROADMAP.adoc
 ├── SECURITY.md
-├── flake.nix            # Nix flake (Perimeter 1)
 └── Justfile             # Task runner (Perimeter 1)
 ```
 
@@ -58,7 +48,7 @@ vordr/
 
 **When reporting**:
 
-Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md) and include:
+Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.yml) and include:
 
 - Clear, descriptive title
 - Environment details (OS, versions, toolchain)
@@ -69,13 +59,13 @@ Use the [bug report template](.github/ISSUE_TEMPLATE/bug_report.md) and include:
 ### Suggesting Features
 
 **Before suggesting**:
-1. Check the [roadmap](ROADMAP.md) if available
+1. Check the [roadmap](ROADMAP.adoc) if available
 2. Search existing issues and discussions
 3. Consider which perimeter the feature belongs to
 
 **When suggesting**:
 
-Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md) and include:
+Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.yml) and include:
 
 - Problem statement (what pain point does this solve?)
 - Proposed solution
@@ -114,3 +104,4 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 [optional body]
 
 [optional footer]
+```

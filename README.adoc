@@ -1,4 +1,4 @@
-image:https://img.shields.io/badge/License-MPL--2.0-indigo.svg[PMPL-1.0-or-later,link="https://github.com/hyperpolymath/palimpsest-license"]
+image:https://img.shields.io/badge/License-MPL--2.0-indigo.svg[MPL-2.0,link="LICENSE"]
 image:https://img.shields.io/badge/standard-RSR--compliant-green.svg[RSR Compliant]
 image:https://img.shields.io/badge/SOC_3-Compliant-brightgreen[SOC 3 Compliant,link=https://github.com/organizations/metadatastician/settings/compliance]
 image:https://img.shields.io/badge/ISO_27001-Compliant-blue[ISO 27001 Compliant,link=https://github.com/organizations/metadatastician/settings/compliance]
@@ -17,8 +17,8 @@ image:https://api.scorecard.dev/projects/github.com/metadatastician/vordr/badge[
 
 SPDX-License-Identifier: CC-BY-SA-4.0
 
-Vörðr is free software under the Palimpsest License (PMPL-1.0-or-later).
-See link:LICENSE.txt[LICENSE.txt] for full terms.
+See link:LICENSE[LICENSE] for the software license terms (and `LICENSES/` for
+the other licenses used in this repository).
 
 **Formally verified container orchestration and verification engine.**
 
@@ -123,34 +123,32 @@ What does not work yet:
 === Prerequisites
 
 - **Deno** (>= 1.40) - Runtime for ReScript LSP/MCP servers
-- **Zig** (>= 0.11.0) - FFI layer compilation
+- **Node.js / npm** - provides `npx rescript` and builds the VS Code extension
+- **Zig** (0.15.x) - FFI layer compilation (`build.zig` and `src/main.zig` use 0.15 APIs)
 - **Idris2** (>= 0.6.0) - ABI verification (optional)
 - **Elixir** (>= 1.16.0) with OTP 26+ - Container orchestration (optional)
-- **Rust** (>= 1.75.0) - CLI (optional)
+- **Rust** (>= 1.86.0) - CLI (optional; the pinned `Cargo.lock` needs 1.86, see `Containerfile`)
 
 === Build
 
 [source,bash]
 ----
 # Clone the repository
-git clone https://github.com/hyperpolymath/vordr.git
+git clone https://github.com/metadatastician/vordr.git
 cd vordr
 
+# Each step runs from the repository root.
+
 # Build Zig FFI layer
-cd ffi/zig
-zig build
-zig build test
+(cd ffi/zig && zig build && zig build test)
 
-# Build ReScript LSP/MCP servers
-cd ../../src/lsp
-npx rescript build
-
-cd ../mcp-adapter
-npx rescript build
+# Build ReScript LSP/MCP servers (the LSP also needs `@rescript/core`
+# available to its ReScript setup)
+(cd src/lsp && npx rescript build)
+(cd src/mcp-adapter && npx rescript build)
 
 # Optional: Build Rust CLI
-cd ../../src/rust
-cargo build --release
+(cd src/rust && cargo build --release)
 ----
 
 === Run the LSP Server
@@ -159,63 +157,35 @@ cargo build --release
 
 [source,bash]
 ----
-cd src/lsp/transport/stdio
-deno run --allow-read --allow-write StdioTransport.res.js
+cd src/lsp
+deno run --allow-read --allow-write Main.res.js   # needs the ReScript build above
 ----
 
-**HTTP Transport (for web clients):**
-
-[source,bash]
-----
-cd src/lsp/transport/http
-deno run --allow-net HttpTransport.res.js
-# Listens on http://localhost:8081
-----
+The HTTP transport (`src/lsp/transport/http/`) has no runnable entry point yet.
 
 === Run the MCP Server
 
 [source,bash]
 ----
 cd src/mcp-adapter
-deno run --allow-net HttpServer.res.js
-# Exposes JSON-RPC 2.0 interface on http://localhost:8080
+deno run --allow-net src/HttpServer.res.js
+# Exposes JSON-RPC 2.0 interface on http://localhost:8081
 ----
 
 === VS Code Extension
 
-Install the extension from `editors/vscode/`:
-
-[source,bash]
-----
-cd editors/vscode
-npm install
-npm run compile
-code --install-extension .
-----
-
-Provides LSP features for `.ctp` bundles and `.gatekeeper.yaml` files.
+The ReScript extension in `editors/vscode/` cannot be built from a checkout yet
+(`npm run compile` runs `tsc -p ./`, and there is no `tsconfig.json`). It is
+meant to provide LSP features for `.ctp` bundles and `.gatekeeper.yaml` files.
 
 === CLI Usage
 
 [source,bash]
 ----
-# Start a container
-vordr run nginx:latest --name web
-
-# List containers
-vordr ps
-
-# Stop a container
-vordr stop web
-
-# Rollback last operation (Bennett-reversible)
-vordr undo --last
-
-# Show reversibility chain
-vordr audit --chain
-
-# Run diagnostics
-vordr doctor
+# The subcommands are defined but do not yet start real containers (see the
+# status table above). From the repository root, after the Rust build:
+src/rust/target/release/vordr --help
+src/rust/target/release/vordr doctor
 ----
 
 == Architecture
@@ -233,12 +203,12 @@ vordr doctor
 ┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
 │   LSP Protocol   │    │   MCP Server     │    │   Zig FFI Layer  │
 │   [ReScript]     │    │   [ReScript]     │    │   [Zig + Idris2] │
-│   Port 8081      │    │   Port 8080      │    │   (C-compatible) │
+│   Stdio          │    │   Port 8081      │    │   (C-compatible) │
 └──────────────────┘    └──────────────────┘    └──────────────────┘
          │                        │                            │
          ▼                        ▼                            ▼
 ┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│  Stdio/HTTP      │    │   SVALINN        │    │   Container Ops  │
+│  Stdio           │    │   SVALINN        │    │   Container Ops  │
 │  Transports      │    │   Gateway        │    │   Verify/Create  │
 └──────────────────┘    └──────────────────┘    └──────────────────┘
          │                        │                            │
@@ -275,15 +245,15 @@ vordr doctor
 
 | **LSP Transports**
 | `src/lsp/transport/`
-| Stdio transport for editors, HTTP transport for web clients (port 8081)
+| Stdio transport for editors (HTTP transport not runnable yet)
 
 | **VS Code Extension**
 | `editors/vscode/`
-| TypeScript extension for `.ctp` bundles and `.gatekeeper.yaml` files
+| ReScript extension for `.ctp` bundles and `.gatekeeper.yaml` files
 
 | **MCP Server**
 | `src/mcp-adapter/`
-| ReScript JSON-RPC 2.0 server (port 8080) with `containers/*` and `images/*` methods
+| ReScript JSON-RPC 2.0 server (port 8081) with `containers/*` and `images/*` methods
 
 | **Idris2 ABI**
 | `src/abi/`
@@ -394,7 +364,8 @@ Svalinn delegates container operations to Vörðr via standard MCP methods:
 
 === Cerro Torre Integration
 
-Vörðr verifies `.ctp` bundles signed by Cerro Torre:
+Cerro Torre signs `.ctp` bundles. Verifying them through `vordr run` is planned
+(`vordr run` does not yet accept `--verify` / `--public-key`).
 
 [source,bash]
 ----
@@ -402,10 +373,7 @@ Vörðr verifies `.ctp` bundles signed by Cerro Torre:
 cerro-sign keygen --private-key signing.key --public-key signing.pub
 
 # Sign a container bundle
-cerro-sign sign --key signing.key --message <bundle-hash> --output signature.sig
-
-# Vörðr verifies signature when loading bundle
-vordr run nginx.ctp --verify --public-key signing.pub
+cerro-sign sign --key signing.key --message "${BUNDLE_HASH:?set BUNDLE_HASH}" --output signature.sig
 ----
 
 **Cerro Torre provides:**
@@ -413,7 +381,7 @@ vordr run nginx.ctp --verify --public-key signing.pub
 - Public key distribution via `.ctp` metadata
 - Provenance attestation in bundle format
 
-**Vörðr provides:**
+**Vörðr integration goals:**
 - Signature verification using ed25519-dalek
 - Gatekeeper policy enforcement
 - Runtime integrity checks
